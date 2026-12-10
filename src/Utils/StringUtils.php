@@ -28,21 +28,6 @@ class StringUtils
     }
 
     /**
-     * Extrait la clé relative d'un fichier depuis son URL publique Cloudflare R2.
-     *
-     * @param string $url L'URL complète du fichier.
-     * @return string|null La clé du fichier ou Null si l'URL ne correspond pas au bucket configuré.
-     */
-    public static function extraireKey(string $url): ?string
-    {
-        $base = rtrim(CLOUDFLARE_R2['PUBLIC_URL'], '/');
-        if (strpos($url, $base) !== 0) {
-            return null;
-        }
-        return ltrim(substr($url, strlen($base)), '/');
-    }
-
-    /**
      * Vérifie si une chaîne est un UUID valide (v4).
      *
      * @param string $value La chaîne à tester.

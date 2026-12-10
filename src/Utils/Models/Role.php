@@ -3,6 +3,7 @@
 namespace Vinted\Utils\Models;
 
 use Vinted\Core\Client;
+use Vinted\Utils\Enum;
 
 class Role
 {
@@ -18,7 +19,7 @@ class Role
 
     public static function defaultRole(): string
     {
-        $roleId = self::id(ROLES[0]);
+        $roleId = self::id(Enum::ROLES[0]);
         if ($roleId === '') {
             throw new \RuntimeException('Le rôle Utilisateur est introuvable.', 500);
         }
