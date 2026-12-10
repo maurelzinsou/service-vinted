@@ -20,7 +20,7 @@ class Enum
     ];
 
     public const AUDITS = [
-        'type'      => ['CREATION', 'UPDATE', 'DELETE', 'NORMAL', 'ALERTE']
+        'type'      => ['CREATION', 'UPDATE', 'DELETE', 'NORMAL', 'ALERTE', 'PARAMETRES']
     ];
 
     public const ATTRIBUTS_CATEGORIES = [

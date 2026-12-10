@@ -16,7 +16,7 @@ class Audit
                         utilisateur_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
                         action VARCHAR(250) NOT NULL,
                         detail json NULL,
-                        type enum('CREATION', 'UPDATE', 'DELETE', 'NORMAL', 'ALERTE') DEFAULT 'NORMAL',
+                        type enum('CREATION', 'UPDATE', 'DELETE', 'NORMAL', 'ALERTE', 'PARAMETRES') DEFAULT 'NORMAL',
                         ip_adress VARCHAR(50) NULL,
                         user_agent VARCHAR(100) NULL,
                         date_ajout TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

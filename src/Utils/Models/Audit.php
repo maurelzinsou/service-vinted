@@ -7,9 +7,11 @@ use Throwable;
 use Vinted\Core\Client;
 use Vinted\Core\Request;
 
+use Vinted\Utils\Enum;
+
 class Audit
 {
-    public const TYPES = ['CREATION', 'UPDATE', 'DELETE', 'NORMAL', 'ALERTE'];
+    public const TYPES = Enum::AUDITS['type'];
 
     private const ACTION_MAX     = 250;
     private const IP_MAX         = 50;

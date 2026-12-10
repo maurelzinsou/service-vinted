@@ -4,6 +4,8 @@ namespace Vinted\Routes;
 
 use Vinted\Controllers\AuthController;
 use Vinted\Controllers\CatalogueController;
+use Vinted\Controllers\ParametreController;
+use Vinted\Controllers\PrixController;
 use Vinted\Controllers\TestController;
 use Vinted\Controllers\VerificationController;
 
@@ -17,7 +19,10 @@ class Main
             self::verification(),
             self::adminVerification(),
             self::catalogue(),
-            self::adminCatalogue()
+            self::adminCatalogue(),
+            self::parametre(),
+            self::adminParametre(),
+            self::prix()
         );
     }
 
@@ -93,6 +98,33 @@ class Main
             ['PUT',    '/admin/categories/{id}/attributs/ordre', [CatalogueController::class, 'reordonnerAttributs'], $adminMiddlewares],
             ['PUT',    '/admin/attributs/{id}',                  [CatalogueController::class, 'modifierAttribut'],    $adminMiddlewares],
             ['DELETE', '/admin/attributs/{id}',                  [CatalogueController::class, 'supprimerAttribut'],   $adminMiddlewares],
+        ];
+    }
+
+    private static function parametre(): array
+    {
+        return [
+            ['GET', '/parametres/publics', [ParametreController::class, 'publics']],
+        ];
+    }
+
+    private static function adminParametre(): array
+    {
+        $adminMiddlewares = ['auth', 'statut', 'role:ADMINISTRATEUR'];
+
+        return [
+            ['GET', '/admin/parametres',                  [ParametreController::class, 'listerAdmin'],       $adminMiddlewares],
+            ['PUT', '/admin/parametres',                  [ParametreController::class, 'modifierPlusieurs'], $adminMiddlewares],
+            ['GET', '/admin/parametres/{cle}/historique', [ParametreController::class, 'historique'],        $adminMiddlewares],
+            ['GET', '/admin/parametres/{cle}',            [ParametreController::class, 'detailAdmin'],       $adminMiddlewares],
+            ['PUT', '/admin/parametres/{cle}',            [ParametreController::class, 'modifier'],          $adminMiddlewares],
+        ];
+    }
+
+    private static function prix(): array
+    {
+        return [
+            ['POST', '/prix/simuler', [PrixController::class, 'simuler'], ['auth']],
         ];
     }
 }
