@@ -1,0 +1,10 @@
+{
+    "require": {
+        "ramsey/uuid": "^4.10",
+        "kreait/firebase-tokens": "^5.6",
+        "giggsey/libphonenumber-for-php": "^9.0",
+        "phpmailer/phpmailer": "^7.3",
+        "aws/aws-sdk-php": "^3.411",
+        "fedapay/fedapay-php": "^0.4.9"
+    }
+}
