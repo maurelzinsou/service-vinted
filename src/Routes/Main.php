@@ -5,6 +5,7 @@ namespace Vinted\Routes;
 use Vinted\Controllers\AnnonceController;
 use Vinted\Controllers\AuthController;
 use Vinted\Controllers\CatalogueController;
+use Vinted\Controllers\EtatController;
 use Vinted\Controllers\ModerationController;
 use Vinted\Controllers\ParametreController;
 use Vinted\Controllers\PrixController;
@@ -141,6 +142,10 @@ class Main
             ['POST',   '/annonces',                             [AnnonceController::class, 'creer'],            $vendeurVerifie],
             ['PUT',    '/annonces/{id}',                        [AnnonceController::class, 'modifier'],         $vendeurVerifie],
             ['POST',   '/annonces/{id}/soumettre',              [AnnonceController::class, 'soumettre'],        $vendeurVerifie],
+            ['POST',   '/annonces/{id}/pause',                  [EtatController::class,    'pause'],            $vendeurVerifie],
+            ['POST',   '/annonces/{id}/reprendre',              [EtatController::class,    'reprendre'],        $vendeurVerifie],
+            ['POST',   '/annonces/{id}/renouveler',             [EtatController::class,    'renouveler'],       $vendeurVerifie],
+            ['DELETE', '/annonces/{id}',                        [EtatController::class,    'supprimer'],        $utilisateur],
             ['POST',   '/annonces/{id}/images',                 [AnnonceController::class, 'ajouterImage'],     $vendeurVerifie],
             ['PUT',    '/annonces/{id}/images/ordre',           [AnnonceController::class, 'reordonnerImages'], $vendeurVerifie],
             ['DELETE', '/annonces/{id}/images/{imageId}',       [AnnonceController::class, 'supprimerImage'],   $vendeurVerifie],
@@ -149,6 +154,7 @@ class Main
             ['POST',   '/annonces/{id}/video/{videoId}/confirmer',[AnnonceController::class, 'confirmerVideo'], $vendeurVerifie],
             ['DELETE', '/annonces/{id}/video/{videoId}',        [AnnonceController::class, 'supprimerVideo'],   $vendeurVerifie],
             ['GET',    '/mes-annonces',                         [AnnonceController::class, 'mesAnnonces'],      $utilisateur],
+            ['GET',    '/mes-annonces/compteurs',               [EtatController::class,    'compteurs'],        $utilisateur],
             ['GET',    '/mes-annonces/{id}',                    [AnnonceController::class, 'monAnnonceDetail'], $utilisateur],
         ];
     }

@@ -133,4 +133,12 @@ class ActionUtils
 
         Client::updateById('annonces', $annonceId, ['a_video' => $hasValidated ? 1 : 0]);
     }
+
+    public function softDeleteAnnonce(string $annonceId): void
+    {
+        Client::query(
+            'UPDATE annonces SET supprime_le = NOW() WHERE id = :id',
+            [':id' => $annonceId]
+        );
+    }
 }

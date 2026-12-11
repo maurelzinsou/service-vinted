@@ -50,6 +50,8 @@ class SearchUtils
                 a.*,
                 c.nom AS categorie_nom,
                 c.slug AS categorie_slug,
+                c.actif AS categorie_actif,
+                c.supprime_le AS categorie_supprime_le,
                 c.moderation_prealable,
                 c.photos_min,
                 c.photos_max,
@@ -380,6 +382,8 @@ class SearchUtils
                 a.*,
                 c.nom AS categorie_nom,
                 c.slug AS categorie_slug,
+                c.actif AS categorie_actif,
+                c.supprime_le AS categorie_supprime_le,
                 c.moderation_prealable,
                 u.nom AS vendeur_nom,
                 u.prenom AS vendeur_prenom,
@@ -518,5 +522,39 @@ class SearchUtils
              LIMIT 1",
             [':id' => trim($videoId)]
         );
+    }
+
+    /**
+     * Retourne le nombre d'annonces non supprimées par statut pour un utilisateur.
+     *
+     * @return array<string, int>
+     */
+    public function countByStatutForOwner(string $utilisateurId): array
+    {
+        $rows = Client::all(
+            'SELECT statut, COUNT(*) AS total
+             FROM annonces
+             WHERE utilisateur_id = :utilisateur_id
+               AND supprime_le IS NULL
+             GROUP BY statut',
+            [':utilisateur_id' => trim($utilisateurId)]
+        );
+
+        $counts = [];
+        foreach (\Vinted\Utils\Enum::ANNONCE['statut'] as $statut) {
+            $counts[$statut] = 0;
+        }
+
+        $total = 0;
+        foreach ($rows as $row) {
+            $statut = (string) $row['statut'];
+            $nb = (int) $row['total'];
+            $counts[$statut] = $nb;
+            $total += $nb;
+        }
+
+        $counts['total'] = $total;
+
+        return $counts;
     }
 }
