@@ -259,4 +259,264 @@ class SearchUtils
 
         return array_column($rows, 'id');
     }
+
+    /**
+     * Retourne les compteurs de modération (annonces et vidéos en attente + plus ancienne).
+     *
+     * @return array<string, mixed>
+     */
+    public function getModerationCounters(): array
+    {
+        $annonces = Client::one(
+            "SELECT COUNT(*) AS total, MIN(modifie_le) AS plus_ancienne
+             FROM annonces
+             WHERE statut = 'EN_ATTENTE' AND supprime_le IS NULL"
+        );
+
+        $videos = Client::one(
+            "SELECT COUNT(*) AS total, MIN(av.cree_le) AS plus_ancienne
+             FROM annonce_videos av
+             INNER JOIN annonces a ON a.id = av.annonce_id
+             WHERE av.statut = 'EN_ATTENTE'
+               AND a.statut IN ('EN_ATTENTE', 'PUBLIEE', 'EN_PAUSE')
+               AND a.supprime_le IS NULL"
+        );
+
+        return [
+            'annonces_en_attente'   => (int) ($annonces['total'] ?? 0),
+            'annonce_plus_ancienne' => $annonces['plus_ancienne'] ?? null,
+            'videos_en_attente'     => (int) ($videos['total'] ?? 0),
+            'video_plus_ancienne'   => $videos['plus_ancienne'] ?? null,
+        ];
+    }
+
+    /**
+     * File paginée des annonces à modérer (plus ancienne en premier).
+     *
+     * @param array<string, mixed> $filtres
+     * @return array{items: array<int, array<string, mixed>>, total: int, page: int, par_page: int}
+     */
+    public function listAnnoncesForModeration(array $filtres = [], int $page = 1, int $parPage = 20): array
+    {
+        $page    = max(1, $page);
+        $parPage = max(1, min(50, $parPage));
+        $offset  = ($page - 1) * $parPage;
+
+        $statut = !empty($filtres['statut']) ? (string) $filtres['statut'] : 'EN_ATTENTE';
+        $where  = ['a.supprime_le IS NULL', 'a.statut = :statut'];
+        $params = [':statut' => $statut];
+
+        if (!empty($filtres['categorie_id'])) {
+            $where[] = 'a.categorie_id = :categorie_id';
+            $params[':categorie_id'] = trim((string) $filtres['categorie_id']);
+        }
+
+        if (!empty($filtres['vendeur_id'])) {
+            $where[] = 'a.utilisateur_id = :vendeur_id';
+            $params[':vendeur_id'] = trim((string) $filtres['vendeur_id']);
+        }
+
+        if (!empty($filtres['mot'])) {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim((string) $filtres['mot']));
+            $where[] = 'a.titre LIKE :mot';
+            $params[':mot'] = '%' . $escaped . '%';
+        }
+
+        $whereSql = implode(' AND ', $where);
+
+        $total = (int) Client::scalar(
+            "SELECT COUNT(*) FROM annonces a WHERE {$whereSql}",
+            $params
+        );
+
+        $items = Client::all(
+            "SELECT
+                a.id,
+                a.titre,
+                a.prix_vendeur,
+                a.prix_affiche,
+                a.statut,
+                a.cree_le,
+                a.modifie_le,
+                c.id AS categorie_id,
+                c.nom AS categorie_nom,
+                c.slug AS categorie_slug,
+                u.id AS vendeur_id,
+                u.nom AS vendeur_nom,
+                u.prenom AS vendeur_prenom,
+                (
+                    SELECT COALESCE(ai.cle_miniature, ai.cle_fichier)
+                    FROM annonce_images ai
+                    WHERE ai.annonce_id = a.id
+                    ORDER BY ai.principale DESC, ai.ordre ASC, ai.cree_le ASC
+                    LIMIT 1
+                ) AS miniature_cle
+             FROM annonces a
+             INNER JOIN categories c ON c.id = a.categorie_id
+             INNER JOIN utilisateurs u ON u.id = a.utilisateur_id
+             WHERE {$whereSql}
+             ORDER BY a.modifie_le ASC, a.cree_le ASC
+             LIMIT " . (int) $parPage . ' OFFSET ' . (int) $offset,
+            $params
+        );
+
+        return [
+            'items'    => $items,
+            'total'    => $total,
+            'page'     => $page,
+            'par_page' => $parPage,
+        ];
+    }
+
+    /**
+     * Charge le dossier complet d'une annonce et le profil vendeur pour la modération.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findAnnonceForModeration(string $annonceId): ?array
+    {
+        return Client::one(
+            "SELECT
+                a.*,
+                c.nom AS categorie_nom,
+                c.slug AS categorie_slug,
+                c.moderation_prealable,
+                u.nom AS vendeur_nom,
+                u.prenom AS vendeur_prenom,
+                u.email AS vendeur_email,
+                u.telephone AS vendeur_telephone,
+                u.photo AS vendeur_photo,
+                u.cree_le AS vendeur_cree_le,
+                (
+                    SELECT COUNT(*)
+                    FROM annonces a2
+                    WHERE a2.utilisateur_id = u.id AND a2.statut = 'PUBLIEE' AND a2.supprime_le IS NULL
+                ) AS vendeur_annonces_actives,
+                (
+                    SELECT COUNT(*)
+                    FROM annonces a3
+                    WHERE a3.utilisateur_id = u.id AND a3.statut = 'REFUSEE' AND a3.supprime_le IS NULL
+                ) AS vendeur_refus_passes
+             FROM annonces a
+             INNER JOIN categories c ON c.id = a.categorie_id
+             INNER JOIN utilisateurs u ON u.id = a.utilisateur_id
+             WHERE a.id = :id AND a.supprime_le IS NULL
+             LIMIT 1",
+            [':id' => trim($annonceId)]
+        );
+    }
+
+    /**
+     * Retourne l'historique des décisions de modération depuis `audits`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findModerationHistory(string $cible, string $cibleId): array
+    {
+        return Client::all(
+            "SELECT
+                au.id,
+                au.utilisateur_id,
+                au.action,
+                au.detail,
+                au.date_ajout,
+                u.nom AS moderateur_nom,
+                u.prenom AS moderateur_prenom,
+                u.email AS moderateur_email
+             FROM audits au
+             LEFT JOIN utilisateurs u ON u.id = au.utilisateur_id
+             WHERE JSON_UNQUOTE(JSON_EXTRACT(au.detail, '$.cible')) = :cible
+               AND JSON_UNQUOTE(JSON_EXTRACT(au.detail, '$.cible_id')) = :cible_id
+             ORDER BY au.date_ajout DESC",
+            [
+                ':cible'    => $cible,
+                ':cible_id' => trim($cibleId),
+            ]
+        );
+    }
+
+    /**
+     * File paginée des vidéos EN_ATTENTE dont l'annonce est EN_ATTENTE, PUBLIEE ou EN_PAUSE.
+     *
+     * @return array{items: array<int, array<string, mixed>>, total: int, page: int, par_page: int}
+     */
+    public function listVideosForModeration(int $page = 1, int $parPage = 20): array
+    {
+        $page    = max(1, $page);
+        $parPage = max(1, min(50, $parPage));
+        $offset  = ($page - 1) * $parPage;
+
+        $whereSql = "av.statut = 'EN_ATTENTE'
+                     AND a.statut IN ('EN_ATTENTE', 'PUBLIEE', 'EN_PAUSE')
+                     AND a.supprime_le IS NULL";
+
+        $total = (int) Client::scalar(
+            "SELECT COUNT(*)
+             FROM annonce_videos av
+             INNER JOIN annonces a ON a.id = av.annonce_id
+             WHERE {$whereSql}"
+        );
+
+        $items = Client::all(
+            "SELECT
+                av.id,
+                av.annonce_id,
+                av.cle_fichier,
+                av.cle_miniature,
+                av.duree_secondes,
+                av.poids,
+                av.largeur,
+                av.hauteur,
+                av.statut,
+                av.cree_le,
+                a.titre AS annonce_titre,
+                a.statut AS annonce_statut,
+                c.nom AS categorie_nom,
+                u.id AS vendeur_id,
+                u.nom AS vendeur_nom,
+                u.prenom AS vendeur_prenom
+             FROM annonce_videos av
+             INNER JOIN annonces a ON a.id = av.annonce_id
+             INNER JOIN categories c ON c.id = a.categorie_id
+             INNER JOIN utilisateurs u ON u.id = a.utilisateur_id
+             WHERE {$whereSql}
+             ORDER BY av.cree_le ASC
+             LIMIT " . (int) $parPage . ' OFFSET ' . (int) $offset
+        );
+
+        return [
+            'items'    => $items,
+            'total'    => $total,
+            'page'     => $page,
+            'par_page' => $parPage,
+        ];
+    }
+
+    /**
+     * Charge le détail d'une vidéo avec le résumé de son annonce et du vendeur.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findVideoForModeration(string $videoId): ?array
+    {
+        return Client::one(
+            "SELECT
+                av.*,
+                a.titre AS annonce_titre,
+                a.statut AS annonce_statut,
+                a.utilisateur_id AS vendeur_id,
+                a.prix_affiche AS annonce_prix_affiche,
+                c.nom AS categorie_nom,
+                u.nom AS vendeur_nom,
+                u.prenom AS vendeur_prenom,
+                u.email AS vendeur_email
+             FROM annonce_videos av
+             INNER JOIN annonces a ON a.id = av.annonce_id
+             INNER JOIN categories c ON c.id = a.categorie_id
+             INNER JOIN utilisateurs u ON u.id = a.utilisateur_id
+             WHERE av.id = :id AND a.supprime_le IS NULL
+             LIMIT 1",
+            [':id' => trim($videoId)]
+        );
+    }
 }

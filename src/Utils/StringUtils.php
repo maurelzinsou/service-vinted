@@ -123,4 +123,21 @@ class StringUtils
 
         return $plain === false ? null : $plain;
     }
+
+    /**
+     * Masque une donnée sensible en ne conservant que les derniers caractères visibles.
+     */
+    public static function maskSensitive(string $value, int $visibleEnd = 4): string
+    {
+        $len = mb_strlen($value, 'UTF-8');
+        if ($len === 0) {
+            return '';
+        }
+
+        if ($len <= $visibleEnd) {
+            return str_repeat('*', $len);
+        }
+
+        return str_repeat('*', $len - $visibleEnd) . mb_substr($value, -$visibleEnd, null, 'UTF-8');
+    }
 }

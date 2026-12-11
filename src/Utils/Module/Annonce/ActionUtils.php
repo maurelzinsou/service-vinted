@@ -115,4 +115,22 @@ class ActionUtils
             [':annonce_id' => $annonceId]
         );
     }
+
+    public function releaseImei(string $annonceId): void
+    {
+        Client::query(
+            'UPDATE annonce_imei SET empreinte_active = NULL WHERE annonce_id = :annonce_id',
+            [':annonce_id' => $annonceId]
+        );
+    }
+
+    public function syncAnnonceAVideo(string $annonceId): void
+    {
+        $hasValidated = (int) Client::scalar(
+            "SELECT COUNT(*) FROM annonce_videos WHERE annonce_id = :annonce_id AND statut = 'VALIDEE'",
+            [':annonce_id' => $annonceId]
+        ) > 0;
+
+        Client::updateById('annonces', $annonceId, ['a_video' => $hasValidated ? 1 : 0]);
+    }
 }

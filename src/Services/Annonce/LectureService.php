@@ -143,7 +143,15 @@ class LectureService
         $attributs = array_map(function (array $attr): array {
             $isSensible = (bool) ($attr['sensible'] ?? false);
             $rawVal     = (string) $attr['valeur'];
-            $valeur     = $isSensible ? (StringUtils::decrypt($rawVal) ?? $rawVal) : $rawVal;
+
+            if ($isSensible) {
+                $decrypted = StringUtils::decrypt($rawVal);
+                $valeur    = $decrypted !== null
+                    ? StringUtils::maskSensitive($decrypted, 4)
+                    : '****';
+            } else {
+                $valeur = $this->castAttributeValue($rawVal, (string) $attr['type']);
+            }
 
             return [
                 'attribut_id' => $attr['attribut_id'],
@@ -154,7 +162,7 @@ class LectureService
                 'obligatoire' => (bool) $attr['obligatoire'],
                 'public'      => (bool) $attr['public'],
                 'sensible'    => $isSensible,
-                'valeur'      => $this->castAttributeValue($valeur, (string) $attr['type']),
+                'valeur'      => $valeur,
             ];
         }, $this->searchUtils->findValeursAttributsByAnnonceId($annonceId));
 

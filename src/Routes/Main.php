@@ -5,6 +5,7 @@ namespace Vinted\Routes;
 use Vinted\Controllers\AnnonceController;
 use Vinted\Controllers\AuthController;
 use Vinted\Controllers\CatalogueController;
+use Vinted\Controllers\ModerationController;
 use Vinted\Controllers\ParametreController;
 use Vinted\Controllers\PrixController;
 use Vinted\Controllers\TestController;
@@ -24,7 +25,8 @@ class Main
             self::parametre(),
             self::adminParametre(),
             self::prix(),
-            self::annonce()
+            self::annonce(),
+            self::adminModeration()
         );
     }
 
@@ -148,6 +150,25 @@ class Main
             ['DELETE', '/annonces/{id}/video/{videoId}',        [AnnonceController::class, 'supprimerVideo'],   $vendeurVerifie],
             ['GET',    '/mes-annonces',                         [AnnonceController::class, 'mesAnnonces'],      $utilisateur],
             ['GET',    '/mes-annonces/{id}',                    [AnnonceController::class, 'monAnnonceDetail'], $utilisateur],
+        ];
+    }
+
+    private static function adminModeration(): array
+    {
+        $modMiddlewares = ['auth', 'statut', 'role:ADMINISTRATEUR|MODERATEUR'];
+
+        return [
+            ['GET',  '/admin/moderation/compteurs',             [ModerationController::class, 'compteurs'],      $modMiddlewares],
+            ['GET',  '/admin/moderation/motifs',                [ModerationController::class, 'motifs'],         $modMiddlewares],
+            ['GET',  '/admin/moderation/annonces',              [ModerationController::class, 'listerAnnonces'], $modMiddlewares],
+            ['GET',  '/admin/moderation/annonces/{id}',         [ModerationController::class, 'detailAnnonce'],  $modMiddlewares],
+            ['POST', '/admin/moderation/annonces/{id}/valider', [ModerationController::class, 'validerAnnonce'], $modMiddlewares],
+            ['POST', '/admin/moderation/annonces/{id}/refuser', [ModerationController::class, 'refuserAnnonce'], $modMiddlewares],
+            ['POST', '/admin/moderation/annonces/{id}/retirer', [ModerationController::class, 'retirerAnnonce'], $modMiddlewares],
+            ['GET',  '/admin/moderation/videos',                [ModerationController::class, 'listerVideos'],   $modMiddlewares],
+            ['GET',  '/admin/moderation/videos/{id}',           [ModerationController::class, 'detailVideo'],    $modMiddlewares],
+            ['POST', '/admin/moderation/videos/{id}/valider',   [ModerationController::class, 'validerVideo'],   $modMiddlewares],
+            ['POST', '/admin/moderation/videos/{id}/refuser',   [ModerationController::class, 'refuserVideo'],   $modMiddlewares],
         ];
     }
 }
