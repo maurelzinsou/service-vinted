@@ -64,6 +64,8 @@ class Annonce
                             COMMENT 'Date de premiere publication',
                         expire_le DATETIME NULL
                             COMMENT 'Date d expiration automatique',
+                        vendu_le DATETIME NULL
+                            COMMENT 'Date de vente du produit',
                         mise_en_avant_jusqu_le DATETIME NULL
                             COMMENT 'Copie denormalisee de la fin de mise en avant active (NULL = non promue), pour trier sans jointure',
                         a_video TINYINT(1) NOT NULL DEFAULT 0

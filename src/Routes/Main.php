@@ -2,6 +2,7 @@
 
 namespace Vinted\Routes;
 
+use Vinted\Controllers\AnnonceController;
 use Vinted\Controllers\AuthController;
 use Vinted\Controllers\CatalogueController;
 use Vinted\Controllers\ParametreController;
@@ -22,7 +23,8 @@ class Main
             self::adminCatalogue(),
             self::parametre(),
             self::adminParametre(),
-            self::prix()
+            self::prix(),
+            self::annonce()
         );
     }
 
@@ -125,6 +127,27 @@ class Main
     {
         return [
             ['POST', '/prix/simuler', [PrixController::class, 'simuler'], ['auth']],
+        ];
+    }
+
+    private static function annonce(): array
+    {
+        $vendeurVerifie = ['auth', 'statut', 'telephone', 'identite'];
+        $utilisateur    = ['auth', 'statut'];
+
+        return [
+            ['POST',   '/annonces',                             [AnnonceController::class, 'creer'],            $vendeurVerifie],
+            ['PUT',    '/annonces/{id}',                        [AnnonceController::class, 'modifier'],         $vendeurVerifie],
+            ['POST',   '/annonces/{id}/soumettre',              [AnnonceController::class, 'soumettre'],        $vendeurVerifie],
+            ['POST',   '/annonces/{id}/images',                 [AnnonceController::class, 'ajouterImage'],     $vendeurVerifie],
+            ['PUT',    '/annonces/{id}/images/ordre',           [AnnonceController::class, 'reordonnerImages'], $vendeurVerifie],
+            ['DELETE', '/annonces/{id}/images/{imageId}',       [AnnonceController::class, 'supprimerImage'],   $vendeurVerifie],
+            ['POST',   '/annonces/{id}/video/autorisation',     [AnnonceController::class, 'autoriserVideo'],   $vendeurVerifie],
+            ['POST',   '/annonces/{id}/video/{videoId}/apercu', [AnnonceController::class, 'apercuVideo'],      $vendeurVerifie],
+            ['POST',   '/annonces/{id}/video/{videoId}/confirmer',[AnnonceController::class, 'confirmerVideo'], $vendeurVerifie],
+            ['DELETE', '/annonces/{id}/video/{videoId}',        [AnnonceController::class, 'supprimerVideo'],   $vendeurVerifie],
+            ['GET',    '/mes-annonces',                         [AnnonceController::class, 'mesAnnonces'],      $utilisateur],
+            ['GET',    '/mes-annonces/{id}',                    [AnnonceController::class, 'monAnnonceDetail'], $utilisateur],
         ];
     }
 }

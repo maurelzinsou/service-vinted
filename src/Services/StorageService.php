@@ -306,6 +306,76 @@ class StorageService
         return (string) $requete->getUri();
     }
 
+    /**
+     * Genere une URL presignee PutObject pour upload direct depuis le navigateur vers R2.
+     *
+     * @return array{cle: string, url: string, expire_le: string}
+     */
+    public function urlUploadTemporaire(
+        string $dossier,
+        string $extension = 'mp4',
+        string $contentType = 'video/mp4',
+        int $minutes = 10,
+        string $espace = self::ESPACE_PUBLIC
+    ): array {
+        $extension = strtolower(trim($extension));
+        if (!preg_match('/^[a-z0-9]{1,10}$/', $extension)) {
+            throw new InvalidArgumentException('Extension de fichier invalide.');
+        }
+
+        $cle     = $this->genererCle($dossier, $extension);
+        $minutes = max(self::URL_MIN_MINUTES, min(self::URL_MAX_MINUTES, $minutes));
+
+        try {
+            $commande = $this->client()->getCommand('PutObject', [
+                'Bucket'       => $this->bucket($espace),
+                'Key'          => $cle,
+                'ContentType'  => $contentType,
+                'CacheControl' => $espace === self::ESPACE_PUBLIC ? self::CACHE_PUBLIC : self::CACHE_PRIVE,
+            ]);
+            $requete = $this->client()->createPresignedRequest($commande, "+{$minutes} minutes");
+        } catch (AwsException $e) {
+            $this->journaliser('urlUploadTemporaire', $cle, $e);
+            throw new RuntimeException("Generation de l'URL d'envoi impossible.", 0, $e);
+        }
+
+        return [
+            'cle'       => $cle,
+            'url'       => (string) $requete->getUri(),
+            'expire_le' => date('Y-m-d H:i:s', time() + ($minutes * 60)),
+        ];
+    }
+
+    /**
+     * Telecharge un objet R2 en streaming vers un fichier temporaire local (a supprimer apres usage).
+     */
+    public function telechargerVersTemp(string $cle, string $espace = self::ESPACE_PUBLIC): ?string
+    {
+        $this->validerCle($cle);
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'vinted_media_');
+        if ($tmpPath === false) {
+            throw new RuntimeException('Impossible de creer un fichier temporaire.');
+        }
+
+        try {
+            $this->client()->getObject([
+                'Bucket' => $this->bucket($espace),
+                'Key'    => $cle,
+                'SaveAs' => $tmpPath,
+            ]);
+
+            return $tmpPath;
+        } catch (AwsException $e) {
+            @unlink($tmpPath);
+            if ($this->estIntrouvable($e)) {
+                return null;
+            }
+            $this->journaliser('telechargerVersTemp', $cle, $e);
+            throw new RuntimeException('Lecture du fichier impossible.', 0, $e);
+        }
+    }
+
     // =====================================================================
     //  SUPPRESSION
     // =====================================================================
