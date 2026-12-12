@@ -30,7 +30,7 @@ Permettre à chacun de **publier les articles qu'il n'utilise plus** (vêtements
 - [x] Vérification du téléphone (code OTP) et de l'identité (NPI + CIP)
 - [x] Validation des comptes par un administrateur
 - [x] Notifications internes
-- [ ] Catégories et annonces
+- [x] Catégories et annonces
 - [ ] Recherche, messagerie, commandes
 - [ ] Paiement Mobile Money et séquestre
 - [ ] Frontend Vue.js

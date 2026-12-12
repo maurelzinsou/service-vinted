@@ -19,7 +19,8 @@ class Migrations
             Catalogue::run(),
             Parametre::run(),
             Annonce::run(),
-            Audit::run()
+            Audit::run(),
+            Portefeuille::run()
         );
     }
 }
